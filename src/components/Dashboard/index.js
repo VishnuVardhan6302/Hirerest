@@ -441,6 +441,16 @@ const [showSearchResults, setShowSearchResults] = useState(false);
     }
   );
 
+  const domainColors = ["#5979dc", "#4cb79c", "#f1ae65", "#ad8cdb", "#e77c95", "#8b9ab5"];
+  let domainOffset = 0;
+  const domainGradient = domainData.length
+    ? `conic-gradient(${domainData.map((domain, index) => {
+        const start = domainOffset;
+        domainOffset += domain.percentage;
+        return `${domainColors[index % domainColors.length]} ${start}% ${domainOffset}%`;
+      }).join(", ")})`
+    : "conic-gradient(#e8edf6 0% 100%)";
+
   /* =======================================================
      PROBATION DATA
   ======================================================= */
@@ -634,7 +644,8 @@ const displayRole =
  const fullName =
   localStorage.getItem("hirenestFullName") ||
   sessionStorage.getItem("hirenestFullName") ||
-  "Admin";
+  "user";
+  
   
   return (
     <div className="dashboard-page">
@@ -930,7 +941,6 @@ const displayRole =
               WELCOME
           ================================================= */}
 
-
 <section className="welcome-banner">
   <div className="welcome-banner-content">
     <div className="welcome-eyebrow">
@@ -947,17 +957,19 @@ const displayRole =
       ,
     </p>
 
-   <h1 className="welcome-heading">
-  {fullName}
-  <Orbit className="welcome-hand-icon" size={22} />
-</h1>
+    <h1 className="welcome-heading">
+      {fullName}
+      <Orbit className="welcome-hand-icon" size={23} />
+    </h1>
+
+    <p className="welcome-description">
+      Here's what's happening with your employees today.
+    </p>
 
     <div className="welcome-meta">
       <span className="welcome-role-badge">
         {displayRole}
       </span>
-      <span className="welcome-meta-divider" />
-      <p>Here's what's happening with your employees today.</p>
     </div>
   </div>
 
@@ -1154,7 +1166,7 @@ const displayRole =
 
                 <div className="donut-wrapper">
 
-                  <div className="donut-chart">
+                  <div className="donut-chart" style={{ background: domainGradient }}>
 
                     <div className="donut-center">
 

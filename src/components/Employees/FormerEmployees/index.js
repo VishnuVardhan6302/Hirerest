@@ -6,6 +6,7 @@ import {
   Eye,
   UserRound,
   Users,
+  RotateCcw,
  
 } from "lucide-react";
 import "./index.css";
@@ -17,6 +18,7 @@ function FormerEmployees() {
 
   const [employees, setEmployees] = useState([]);
   const [search, setSearch] = useState("");
+  const [restoringId, setRestoringId] = useState(null);
 
   // Get JWT token
   const getToken = () =>
@@ -102,6 +104,61 @@ function FormerEmployees() {
       },
     });
   };
+  // Restore former employee
+const handleRestore = async (employee) => {
+  const confirmRestore = window.confirm(
+    `Are you sure you want to restore ${employee.fullName}?`
+  );
+
+  if (!confirmRestore) return;
+
+  try {
+    const token = getToken();
+
+    if (!token) {
+      throw new Error("Please log in again.");
+    }
+
+    setRestoringId(employee.id);
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/employees/${employee.id}/restore`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(
+        message || `Failed to restore employee: ${response.status}`
+      );
+    }
+
+    const restoredEmployee = await response.json();
+
+    // Remove restored employee from Former Employees
+    setEmployees((currentEmployees) =>
+      currentEmployees.filter(
+        (item) => String(item.id) !== String(employee.id)
+      )
+    );
+
+    window.alert(
+      `${restoredEmployee.fullName || employee.fullName} restored successfully!`
+    );
+
+  } catch (error) {
+    console.error("Restore employee error:", error);
+    window.alert(error.message || "Unable to restore employee.");
+  } finally {
+    setRestoringId(null);
+  }
+};
 
   // Permanently delete employee from backend
   const handlePermanentDelete = async (id) => {
@@ -277,19 +334,34 @@ function FormerEmployees() {
 
                     {/* ACTIONS */}
                     <td>
-                      <div className="former-actions">
-                        {/* VIEW */}
-                        <button
-                          type="button"
-                          className="former-view"
-                          title="View Employee"
-                          onClick={() => handleView(employee)}
-                        >
-                          <Eye size={16} />
-                        </button>
+                    <div className="former-actions">
+  {/* VIEW */}
+  <button
+    type="button"
+    className="former-view"
+    title="View Employee"
+    onClick={() => handleView(employee)}
+  >
+    <Eye size={16} />
+  </button>
 
+  {/* RESTORE */}
+  <button
+    type="button"
+    className="former-restore"
+    title="Restore Employee"
+    onClick={() => handleRestore(employee)}
+    disabled={restoringId === employee.id}
+  >
+    <RotateCcw
+      size={16}
+      className={restoringId === employee.id ? "restore-spinning" : ""}
+    />
+  </button>
+</div> 
+                      
                        
-                      </div>
+          
                     </td>
                   </tr>
                 ))

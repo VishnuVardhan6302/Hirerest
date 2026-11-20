@@ -12,7 +12,9 @@ import {
   CalendarDays,
   Download,
   RefreshCw,
+  ArrowLeft ,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import "./index.css";
 
 const API_URL = "http://localhost:8080/api/internship";
@@ -106,6 +108,7 @@ export default function Stipend() {
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
+  const navigate = useNavigate();
 
   const loadStipends = useCallback(async () => {
     setLoading(true);
@@ -319,7 +322,18 @@ const payload = {
 
   return (
     <div className="stipend-page">
+      <div className="stipend-back-section">
+  <button
+    type="button"
+    className="stipend-back-btn"
+    onClick={() => navigate("/employee-finance")}
+  >
+    <ArrowLeft size={17} />
+    Back to Employee Finance
+  </button>
+</div>
       <div className="stipend-header">
+      
         <div>
           <div className="stipend-breadcrumb">Finance / Stipend</div>
           <h1>Stipend Management</h1>

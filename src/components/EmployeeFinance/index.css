@@ -336,3 +336,31 @@
     padding: 18px;
   }
 }
+.stipend-back-section {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.stipend-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #065f46;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.stipend-back-btn:hover {
+  color: #047857;
+}
+
+.stipend-back-btn svg {
+  width: 17px;
+  height: 17px;
+}

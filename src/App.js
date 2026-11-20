@@ -33,6 +33,7 @@ import BankDetails from "./components/EmployeeFinance/BankDetails";
 
 import PFUAN from "./components/EmployeeFinance/PFUAN";
 
+
 // Use the same storage keys as Login.jsx
 function getToken() {
   return (
@@ -202,6 +203,7 @@ function App() {
             />
           }
         />
+       
       </Routes>
     </BrowserRouter>
   );

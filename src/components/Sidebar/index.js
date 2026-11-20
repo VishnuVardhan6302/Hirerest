@@ -10,6 +10,7 @@ import {
   UserCircle,
   Settings,
   Wallet,
+  BriefcaseBusiness,
 } from "lucide-react";
 import "./index.css";
 
@@ -21,6 +22,7 @@ const navigationItems = [
     icon: Wallet,
     path: "/employee-finance",
   },
+
   { label: "Domains", icon: Layers3, path: "/domains" },
   { label: "Probation", icon: Clock3, path: "/probation" },
   { label: "Documents", icon: FileText, path: "/documents" },
@@ -48,12 +50,13 @@ export default function Sidebar() {
         {navigationItems.map((item) => {
           const Icon = item.icon;
 
-          const isActive =
-            location.pathname === item.path ||
-            (item.path === "/employees" &&
-              location.pathname.startsWith("/employees/")) ||
-            (item.path === "/employee-finance" &&
-              location.pathname.startsWith("/employee-finance/"));
+         const isActive =
+  location.pathname === item.path ||
+  (item.path === "/employees" &&
+    location.pathname.startsWith("/employees/")) ||
+  (item.path === "/employee-finance" &&
+    location.pathname.startsWith("/employee-finance/"));
+  
 
           return (
             <button
@@ -65,6 +68,7 @@ export default function Sidebar() {
               <Icon size={19} strokeWidth={2} />
               <span>{item.label}</span>
             </button>
+            
           );
         })}
       </nav>

@@ -5,8 +5,8 @@ import React, {
   useCallback,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 import "./index.css";
+
 const API_URL = "http://localhost:8080/api/pf";
 
 const getToken = () =>
@@ -21,7 +21,7 @@ const emptyForm = {
   pfAccountNumber: "",
   uan: "",
   pfStatus: "ACTIVE",
-  uanStatus: "PENDING",
+  uanStatus: "NOT_GENERATED",
 };
 
 function StatusBadge({ status }) {
@@ -36,6 +36,8 @@ function StatusBadge({ status }) {
 }
 
 export default function PFUAN() {
+  const navigate = useNavigate();
+
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -47,8 +49,8 @@ export default function PFUAN() {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState("");
-  const navigate = useNavigate();
-  // Fetch PF/UAN records from the backend.
+
+  // Fetch PF/UAN records from backend
   const fetchRecords = useCallback(async () => {
     setLoading(true);
     setApiError("");
@@ -86,8 +88,25 @@ export default function PFUAN() {
         list.map((item) => ({
           ...item,
           id: item.id,
-          employeeId: item.employeeId ?? "",
-          employeeName: item.employeeName ?? "",
+
+          employeeId:
+            item.employeeId ??
+            item.employee?.employeeId ??
+            item.employee?.id ??
+            "",
+
+          employeeName:
+            item.employeeName ??
+            item.employee?.fullName ??
+            item.employee?.name ??
+            "",
+
+          department:
+            item.department ??
+            item.domainName ??
+            item.employee?.domain?.name ??
+            "",
+
           pfAccountNumber: item.pfAccountNumber ?? "",
           uan: item.uan ?? "",
           pfStatus: item.pfStatus ?? "ACTIVE",
@@ -107,7 +126,7 @@ export default function PFUAN() {
     fetchRecords();
   }, [fetchRecords]);
 
-  // Search and filter records.
+  // Search and filter records
   const filteredRecords = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -131,7 +150,7 @@ export default function PFUAN() {
     });
   }, [records, search, pfFilter, uanFilter]);
 
-  // Dashboard summary counts.
+  // Dashboard summary counts
   const activePfCount = records.filter(
     (record) => record.pfStatus === "ACTIVE"
   ).length;
@@ -144,7 +163,7 @@ export default function PFUAN() {
     (record) => record.uanStatus === "PENDING"
   ).length;
 
-  // Open the add form.
+  // Open Add form
   const openAddForm = () => {
     setSelectedRecord(null);
     setForm({ ...emptyForm });
@@ -152,13 +171,24 @@ export default function PFUAN() {
     setShowForm(true);
   };
 
-  // Existing backend documentation does not provide an update API.
-  const openEditForm = () => {
-    setFormError(
-      "Editing is unavailable because the backend update API has not been provided."
-    );
+  // Open Edit form with selected record data
+  const openEditForm = (record) => {
+    setSelectedRecord(record);
+
+    setForm({
+      employeeId: record.employeeId ?? "",
+      employeeName: record.employeeName ?? "",
+      pfAccountNumber: record.pfAccountNumber ?? "",
+      uan: record.uan ?? "",
+      pfStatus: record.pfStatus ?? "ACTIVE",
+      uanStatus: record.uanStatus ?? "PENDING",
+    });
+
+    setFormError("");
+    setShowForm(true);
   };
 
+  // Close form
   const closeForm = () => {
     setShowForm(false);
     setSelectedRecord(null);
@@ -166,6 +196,7 @@ export default function PFUAN() {
     setFormError("");
   };
 
+  // Handle form input changes
   const handleChange = (event) => {
     const { name, value } = event.target;
 
@@ -175,17 +206,10 @@ export default function PFUAN() {
     }));
   };
 
-  // Create a new PF/UAN record.
+  // Add or Update PF/UAN record
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError("");
-
-    if (selectedRecord) {
-      setFormError(
-        "Editing is not supported by the currently provided API."
-      );
-      return;
-    }
 
     if (
       !form.employeeId.trim() ||
@@ -203,30 +227,35 @@ export default function PFUAN() {
     try {
       const token = getToken();
 
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          ...(token
-            ? { Authorization: `Bearer ${token}` }
-            : {}),
-        },
-        body: JSON.stringify({
-          employeeId: form.employeeId.trim(),
-          pfAccountNumber: form.pfAccountNumber.trim(),
-          uan: form.uan.trim(),
-          pfStatus: form.pfStatus,
-          uanStatus: form.uanStatus,
-        }),
-      });
+      const response = await fetch(
+        selectedRecord
+          ? `${API_URL}/${encodeURIComponent(selectedRecord.id)}`
+          : API_URL,
+        {
+          method: selectedRecord ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            ...(token
+              ? { Authorization: `Bearer ${token}` }
+              : {}),
+          },
+          body: JSON.stringify({
+            employeeId: form.employeeId.trim(),
+            pfAccountNumber: form.pfAccountNumber.trim(),
+            uan: form.uan.trim(),
+            pfStatus: form.pfStatus,
+            uanStatus: form.uanStatus,
+          }),
+        }
+      );
 
       if (!response.ok) {
         const message = await response.text();
 
         throw new Error(
           message ||
-            `Failed to create PF record (${response.status}).`
+            `Failed to save PF record (${response.status}).`
         );
       }
 
@@ -241,7 +270,7 @@ export default function PFUAN() {
     }
   };
 
-  // Delete a record using its backend ID.
+  // Delete record from backend
   const handleDelete = async (record) => {
     const confirmed = window.confirm(
       `Remove the PF/UAN record for ${record.employeeId}?`
@@ -290,7 +319,7 @@ export default function PFUAN() {
     }
   };
 
-  // Export the filtered records to CSV.
+  // Export filtered records to CSV
   const handleExport = () => {
     const columns = [
       "Employee ID",
@@ -322,11 +351,10 @@ export default function PFUAN() {
       .join("\n");
 
     const url = URL.createObjectURL(
-      new Blob(["\uFEFF" + csv], {
-        type: "text/csv;charset=utf-8;",
-      })
-    );
-
+  new Blob(["\uFEFF" + csv], {
+    type: "text/csv;charset=utf-8;",
+  })
+);
     const link = document.createElement("a");
     link.href = url;
     link.download = "pf-uan-records.csv";
@@ -335,516 +363,496 @@ export default function PFUAN() {
     link.remove();
     URL.revokeObjectURL(url);
   };
-
-  return (
+    return (
     <main className="pf-page">
-
-      <button
-  type="button"
-  className="pf-back-button"
-  onClick={() => navigate("/employee-finance")}
->
-  <ArrowLeft size={17} />
-  <span>Back to Employee Finance</span>
-</button>
-{apiError && (
-  <p className="pf-form-error" role="alert">
-    {apiError}
-  </p>
-)}
-
-<header className="pf-page-header">
-  <div>
-    <div className="pf-breadcrumb">
-      Employee Finance <span>/</span> PF &amp; UAN
-    </div>
-
-    <h1>PF &amp; UAN Management</h1>
-
-    <p className="pf-subtitle">
-      Manage employee provident fund and UAN information
-      in one place.
-    </p>
-  </div>
-
-  <button
-    className="pf-primary-button"
-    onClick={openAddForm}
-  >
-    <span className="pf-button-plus">+</span>
-    Add PF Details
-  </button>
-</header>
-
-<section className="pf-summary-grid">
-  <article className="pf-summary-card">
-    <div className="pf-summary-top">
-      <span className="pf-summary-label">
-        Total Records
-      </span>
-      <span className="pf-summary-icon pf-icon-green">
-        ▤
-      </span>
-    </div>
-    <div className="pf-summary-number">
-      {records.length}
-    </div>
-    <p>Employee PF &amp; UAN records</p>
-  </article>
-
-  <article className="pf-summary-card">
-    <div className="pf-summary-top">
-      <span className="pf-summary-label">Active PF</span>
-      <span className="pf-summary-icon pf-icon-blue">
-        ✓
-      </span>
-    </div>
-    <div className="pf-summary-number">
-      {activePfCount}
-    </div>
-    <p>Active provident fund accounts</p>
-  </article>
-
-  <article className="pf-summary-card">
-    <div className="pf-summary-top">
-      <span className="pf-summary-label">
-        Verified UAN
-      </span>
-      <span className="pf-summary-icon pf-icon-green">
-        ✓
-      </span>
-    </div>
-    <div className="pf-summary-number">
-      {verifiedUanCount}
-    </div>
-    <p>Verified UAN records</p>
-  </article>
-
-  <article className="pf-summary-card">
-    <div className="pf-summary-top">
-      <span className="pf-summary-label">
-        Pending UAN
-      </span>
-      <span className="pf-summary-icon pf-icon-orange">
-        ◷
-      </span>
-    </div>
-    <div className="pf-summary-number">
-      {pendingUanCount}
-    </div>
-    <p>UAN records awaiting verification</p>
-  </article>
-</section>
-
-<section className="pf-table-card">
-  <div className="pf-table-heading">
-    <div>
-      <h2>Employee PF &amp; UAN Details</h2>
-      <p>
-        Search, review and manage PF account information.
-      </p>
-    </div>
-
-    <button
-      className="pf-secondary-button"
-      onClick={handleExport}
-      disabled={loading || filteredRecords.length === 0}
-    >
-      <span>↓</span> Export CSV
-    </button>
-  </div>
-
-  <div className="pf-toolbar">
-    <label className="pf-search">
-      <span aria-hidden="true">⌕</span>
-      <input
-        type="search"
-        placeholder="Search employee, PF number or UAN..."
-        value={search}
-        onChange={(event) =>
-          setSearch(event.target.value)
-        }
-      />
-    </label>
-
-    <label className="pf-filter">
-      <span>PF Status</span>
-      <select
-        value={pfFilter}
-        onChange={(event) =>
-          setPfFilter(event.target.value)
-        }
-      >
-        <option value="ALL">All statuses</option>
-        <option value="ACTIVE">Active</option>
-        <option value="INACTIVE">Inactive</option>
-      </select>
-    </label>
-
-    <label className="pf-filter">
-      <span>UAN Status</span>
-      <select
-        value={uanFilter}
-        onChange={(event) =>
-          setUanFilter(event.target.value)
-        }
-      >
-        <option value="ALL">All statuses</option>
-        <option value="VERIFIED">Verified</option>
-        <option value="PENDING">Pending</option>
-      </select>
-    </label>
-  </div>
-
-  <div className="pf-table-scroll">
-    <table className="pf-table">
-      <thead>
-        <tr>
-          <th>EMPLOYEE</th>
-          <th>PF ACCOUNT NUMBER</th>
-          <th>UAN</th>
-          <th>PF STATUS</th>
-          <th>UAN STATUS</th>
-          <th className="pf-action-heading">ACTIONS</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        {loading ? (
-          <tr>
-            <td colSpan="6">
-              <div className="pf-empty-state">
-                <strong>Loading PF &amp; UAN records...</strong>
-              </div>
-            </td>
-          </tr>
-        ) : filteredRecords.length === 0 ? (
-          <tr>
-            <td colSpan="6">
-              <div className="pf-empty-state">
-                <span>⌕</span>
-                <strong>
-                  {apiError
-                    ? "Unable to load records"
-                    : "No records found"}
-                </strong>
-                <p>
-                  {apiError
-                    ? "Check the backend connection and try again."
-                    : "Try another search or change your status filters."}
-                </p>
-
-                {apiError && (
-                  <button
-                    className="pf-secondary-button"
-                    onClick={fetchRecords}
-                  >
-                    Retry
-                  </button>
-                )}
-              </div>
-            </td>
-          </tr>
-        ) : (
-          filteredRecords.map((record) => (
-            <tr key={record.id ?? record.employeeId}>
-              <td>
-                <div className="pf-employee-cell">
-                  <span className="pf-avatar">
-                    {(
-                      record.employeeName ||
-                      record.employeeId ||
-                      "?"
-                    )
-                      .charAt(0)
-                      .toUpperCase()}
-                  </span>
-
-                  <span>
-                    <strong>
-                      {record.employeeName || "—"}
-                    </strong>
-                    <small>{record.employeeId}</small>
-                  </span>
-                </div>
-              </td>
-
-              <td className="pf-mono">
-                {record.pfAccountNumber}
-              </td>
-
-              <td className="pf-mono">{record.uan}</td>
-
-              <td>
-                <StatusBadge status={record.pfStatus} />
-              </td>
-
-              <td>
-                <StatusBadge status={record.uanStatus} />
-              </td>
-
-              <td>
-                <div className="pf-row-actions">
-                  <button
-                    className="pf-icon-button"
-                    title="View details"
-                    aria-label={`View ${record.employeeId}`}
-                    onClick={() =>
-                      setSelectedRecord({
-                        ...record,
-                        viewOnly: true,
-                      })
-                    }
-                  >
-                    ◉
-                  </button>
-
-                  <button
-                    className="pf-icon-button"
-                    title="Editing is not available"
-                    aria-label={`Edit ${record.employeeId}`}
-                    onClick={openEditForm}
-                  >
-                    ✎
-                  </button>
-
-                  <button
-                    className="pf-icon-button pf-delete-button"
-                    title="Delete record"
-                    aria-label={`Delete ${record.employeeId}`}
-                    onClick={() => handleDelete(record)}
-                  >
-                    ×
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))
-        )}
-      </tbody>
-    </table>
-  </div>
-
-  <div className="pf-table-footer">
-    Showing <strong>{filteredRecords.length}</strong> of{" "}
-    <strong>{records.length}</strong> records
-  </div>
-</section>
-
-{showForm && (
-  <div
-    className="pf-modal-backdrop"
-    onMouseDown={closeForm}
-  >
-    <section
-      className="pf-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pf-modal-title"
-      onMouseDown={(event) => event.stopPropagation()}
-    >
-      <div className="pf-modal-header">
-        <div>
-          <h2 id="pf-modal-title">Add PF Details</h2>
-          <p>
-            Enter the employee's PF and UAN information.
-          </p>
-        </div>
-
+      <div className="pf-page-header">
         <button
-          className="pf-modal-close"
-          aria-label="Close form"
-          onClick={closeForm}
+          className="pf-back-button"
+          onClick={() => navigate(-1)}
         >
-          ×
+          ← Back to Employee Finance
         </button>
+
+        <div className="pf-header-content">
+          <div>
+            <h1>PF &amp; UAN Management</h1>
+            <p>
+              Manage employee provident fund and UAN details.
+            </p>
+          </div>
+
+          <div className="pf-header-actions">
+            <button
+              className="pf-secondary-button"
+              onClick={handleExport}
+            >
+              Export CSV
+            </button>
+
+            <button
+              className="pf-primary-button"
+              onClick={openAddForm}
+            >
+              + Add PF Record
+            </button>
+          </div>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit}>
-        <div className="pf-form-grid">
-          <label className="pf-field">
-            <span>
-              Employee ID <b>*</b>
-            </span>
-            <input
-              name="employeeId"
-              value={form.employeeId}
-              onChange={handleChange}
-              placeholder="e.g. EMP001"
-              required
-            />
-          </label>
+      {apiError && (
+        <div className="pf-error-banner" role="alert">
+          {apiError}
+        </div>
+      )}
 
-          <label className="pf-field">
-            <span>Employee Name</span>
-            <input
-              name="employeeName"
-              value={form.employeeName}
-              onChange={handleChange}
-              placeholder="Enter employee name"
-            />
-          </label>
+      <div className="pf-summary-grid">
+        <div className="pf-summary-card">
+          <span>Total Records</span>
+          <strong>{records.length}</strong>
+        </div>
 
-          <label className="pf-field pf-field-full">
-            <span>
-              PF Account Number <b>*</b>
-            </span>
-            <input
-              name="pfAccountNumber"
-              value={form.pfAccountNumber}
-              onChange={handleChange}
-              placeholder="Enter PF account number"
-              required
-            />
-          </label>
+        <div className="pf-summary-card">
+          <span>Active PF</span>
+          <strong>{activePfCount}</strong>
+        </div>
 
-          <label className="pf-field pf-field-full">
-            <span>
-              UAN <b>*</b>
-            </span>
-            <input
-              name="uan"
-              value={form.uan}
-              onChange={handleChange}
-              placeholder="Enter 12-digit UAN"
-              inputMode="numeric"
-              pattern="[0-9]{12}"
-              title="Enter a 12-digit UAN"
-              maxLength={12}
-              required
-            />
-          </label>
+        <div className="pf-summary-card">
+          <span>Verified UAN</span>
+          <strong>{verifiedUanCount}</strong>
+        </div>
 
-          <label className="pf-field">
-            <span>PF Status</span>
+        <div className="pf-summary-card">
+          <span>Pending UAN</span>
+          <strong>{pendingUanCount}</strong>
+        </div>
+      </div>
+
+      <section className="pf-table-card">
+        <div className="pf-table-header">
+          <div>
+            <h2>Employee PF Records</h2>
+            <p>View and manage employee PF/UAN information.</p>
+          </div>
+        </div>
+
+        <div className="pf-filter-row">
+          <input
+            type="text"
+            className="pf-search-input"
+            placeholder="Search employee ID, name, PF number or UAN..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+
+          <label className="pf-filter-label">
+            PF Status
             <select
-              name="pfStatus"
-              value={form.pfStatus}
-              onChange={handleChange}
+              value={pfFilter}
+              onChange={(event) => setPfFilter(event.target.value)}
             >
+              <option value="ALL">All statuses</option>
               <option value="ACTIVE">Active</option>
               <option value="INACTIVE">Inactive</option>
             </select>
           </label>
 
           <label className="pf-field">
-            <span>UAN Status</span>
-            <select
-              name="uanStatus"
-              value={form.uanStatus}
-              onChange={handleChange}
-            >
-              <option value="PENDING">Pending</option>
-              <option value="VERIFIED">Verified</option>
-            </select>
-          </label>
-        </div>
-
-        {formError && (
-          <p className="pf-form-error" role="alert">
-            {formError}
-          </p>
-        )}
-
-        <div className="pf-modal-footer">
-          <button
-            type="button"
-            className="pf-secondary-button"
-            onClick={closeForm}
-            disabled={submitting}
-          >
-            Cancel
-          </button>
-
-          <button
-            type="submit"
-            className="pf-primary-button"
-            disabled={submitting}
-          >
-            {submitting ? "Saving..." : "Add Record"}
-          </button>
-        </div>
-      </form>
-    </section>
-  </div>
-)}
-
-{selectedRecord?.viewOnly && (
-  <div
-    className="pf-modal-backdrop"
-    onMouseDown={() => setSelectedRecord(null)}
+  <span>UAN Status</span>
+  <select
+    name="uanStatus"
+    value={form.uanStatus}
+    onChange={handleChange}
   >
-    <section
-      className="pf-modal pf-view-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pf-view-title"
-      onMouseDown={(event) => event.stopPropagation()}
-    >
-      <div className="pf-modal-header">
-        <div>
-          <h2 id="pf-view-title">
-            PF &amp; UAN Details
-          </h2>
-          <p>Employee record information</p>
+    <option value="NOT_GENERATED">Not Generated</option>
+    <option value="ACTIVE">Active</option>
+    <option value="INACTIVE">Inactive</option>
+  </select>
+</label>
         </div>
 
-        <button
-          className="pf-modal-close"
-          onClick={() => setSelectedRecord(null)}
-          aria-label="Close details"
+        <div className="pf-table-scroll">
+          <table className="pf-table">
+            <thead>
+              <tr>
+                <th>EMPLOYEE</th>
+                <th>PF ACCOUNT NUMBER</th>
+                <th>UAN</th>
+                <th>PF STATUS</th>
+                <th>UAN STATUS</th>
+                <th className="pf-action-heading">ACTIONS</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan="6">
+                    <div className="pf-empty-state">
+                      <strong>Loading PF &amp; UAN records...</strong>
+                    </div>
+                  </td>
+                </tr>
+              ) : filteredRecords.length === 0 ? (
+                <tr>
+                  <td colSpan="6">
+                    <div className="pf-empty-state">
+                      <span>⌕</span>
+                      <strong>
+                        {apiError
+                          ? "Unable to load records"
+                          : "No records found"}
+                      </strong>
+
+                      <p>
+                        {apiError
+                          ? "Check the backend connection and try again."
+                          : "Try another search or change your status filters."}
+                      </p>
+
+                      {apiError && (
+                        <button
+                          className="pf-secondary-button"
+                          onClick={fetchRecords}
+                        >
+                          Retry
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                filteredRecords.map((record) => (
+                  <tr key={record.id ?? record.employeeId}>
+                    <td>
+                      <div className="pf-employee-cell">
+                        <div className="details-container">
+                          <span className="pf-avatar">
+                            {(
+                              record.employeeName ||
+                              record.employeeId ||
+                              "?"
+                            )
+                              .trim()
+                              .split(/\s+/)
+                              .map((part) => part[0])
+                              .join("")
+                              .slice(0, 2)
+                              .toUpperCase()}
+                          </span>
+
+                          <span className="details">
+                            <strong>
+                              {record.employeeName || "—"}
+                            </strong>
+
+                            <small>
+                              {record.employeeId || "—"}
+                            </small>
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="pf-mono">
+                      {record.pfAccountNumber || "—"}
+                    </td>
+
+                    <td className="pf-mono">
+                      {record.uan || "—"}
+                    </td>
+
+                    <td>
+                      <StatusBadge status={record.pfStatus} />
+                    </td>
+
+                    <td>
+                      <StatusBadge status={record.uanStatus} />
+                    </td>
+
+                    <td>
+                      <div className="pf-row-actions">
+                        {/* VIEW */}
+                        <button
+                          className="pf-icon-button"
+                          title="View details"
+                          aria-label={`View ${record.employeeId}`}
+                          onClick={() =>
+                            setSelectedRecord({
+                              ...record,
+                              viewOnly: true,
+                            })
+                          }
+                        >
+                          ◉
+                        </button>
+
+                        {/* EDIT */}
+                        <button
+                          className="pf-icon-button"
+                          title="Edit record"
+                          aria-label={`Edit ${record.employeeId}`}
+                          onClick={() => openEditForm(record)}
+                        >
+                          ✎
+                        </button>
+
+                        {/* DELETE */}
+                        <button
+                          className="pf-icon-button pf-delete-button"
+                          title="Delete record"
+                          aria-label={`Delete ${record.employeeId}`}
+                          onClick={() => handleDelete(record)}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="pf-table-footer">
+          Showing <strong>{filteredRecords.length}</strong> of{" "}
+          <strong>{records.length}</strong> records
+        </div>
+      </section>
+
+      {/* ADD / EDIT MODAL */}
+      {showForm && (
+        <div
+          className="pf-modal-backdrop"
+          onMouseDown={closeForm}
         >
-          ×
-        </button>
-      </div>
+          <section
+            className="pf-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pf-modal-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="pf-modal-header">
+              <div>
+                <h2 id="pf-modal-title">
+                  {selectedRecord
+                    ? "Edit PF Details"
+                    : "Add PF Details"}
+                </h2>
 
-      <dl className="pf-detail-list">
-        <div>
-          <dt>Employee ID</dt>
-          <dd>{selectedRecord.employeeId}</dd>
+                <p>
+                  Enter the employee's PF and UAN information.
+                </p>
+              </div>
+
+              <button
+                className="pf-modal-close"
+                aria-label="Close form"
+                onClick={closeForm}
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit}>
+              <div className="pf-form-grid">
+                <label className="pf-field">
+                  <span>
+                    Employee ID <b>*</b>
+                  </span>
+
+                  <input
+                    name="employeeId"
+                    value={form.employeeId}
+                    onChange={handleChange}
+                    placeholder="e.g. EMP001"
+                    required
+                  />
+                </label>
+
+                <label className="pf-field">
+                  <span>Employee Name</span>
+
+                  <input
+                    name="employeeName"
+                    value={form.employeeName}
+                    onChange={handleChange}
+                    placeholder="Enter employee name"
+                  />
+                </label>
+
+                <label className="pf-field pf-field-full">
+                  <span>
+                    PF Account Number <b>*</b>
+                  </span>
+
+                  <input
+                    name="pfAccountNumber"
+                    value={form.pfAccountNumber}
+                    onChange={handleChange}
+                    placeholder="Enter PF account number"
+                    required
+                  />
+                </label>
+
+                <label className="pf-field pf-field-full">
+                  <span>
+                    UAN <b>*</b>
+                  </span>
+
+                  <input
+                    name="uan"
+                    value={form.uan}
+                    onChange={handleChange}
+                    placeholder="Enter 12-digit UAN"
+                    inputMode="numeric"
+                    pattern="[0-9]{12}"
+                    title="Enter a 12-digit UAN"
+                    maxLength={12}
+                    required
+                  />
+                </label>
+
+                <label className="pf-field">
+                  <span>PF Status</span>
+
+                  <select
+                    name="pfStatus"
+                    value={form.pfStatus}
+                    onChange={handleChange}
+                  >
+                    <option value="ACTIVE">Active</option>
+                    <option value="INACTIVE">Inactive</option>
+                  </select>
+                </label>
+
+                <label className="pf-field">
+                  <span>UAN Status</span>
+
+                  <select
+                    name="uanStatus"
+                    value={form.uanStatus}
+                    onChange={handleChange}
+                  >
+                    <option value="ACTIVE">Active</option>
+<option value="INACTIVE">Inactive</option>
+<option value="NOT_GENERATED">Not Generated</option>
+                  </select>
+                </label>
+              </div>
+
+              {formError && (
+                <p className="pf-form-error" role="alert">
+                  {formError}
+                </p>
+              )}
+
+              <div className="pf-modal-footer">
+                <button
+                  type="button"
+                  className="pf-secondary-button"
+                  onClick={closeForm}
+                  disabled={submitting}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="pf-primary-button"
+                  disabled={submitting}
+                >
+                  {submitting
+                    ? "Saving..."
+                    : selectedRecord
+                    ? "Update Record"
+                    : "Add Record"}
+                </button>
+              </div>
+            </form>
+          </section>
         </div>
+      )}
 
-        <div>
-          <dt>Employee Name</dt>
-          <dd>{selectedRecord.employeeName || "—"}</dd>
-        </div>
-
-        <div>
-          <dt>PF Account Number</dt>
-          <dd>{selectedRecord.pfAccountNumber}</dd>
-        </div>
-
-        <div>
-          <dt>UAN</dt>
-          <dd>{selectedRecord.uan}</dd>
-        </div>
-
-        <div>
-          <dt>PF Status</dt>
-          <dd>
-            <StatusBadge status={selectedRecord.pfStatus} />
-          </dd>
-        </div>
-
-        <div>
-          <dt>UAN Status</dt>
-          <dd>
-            <StatusBadge status={selectedRecord.uanStatus} />
-          </dd>
-        </div>
-      </dl>
-
-      <div className="pf-modal-footer">
-        <button
-          className="pf-secondary-button"
-          onClick={() => setSelectedRecord(null)}
+      {/* VIEW DETAILS MODAL */}
+      {selectedRecord?.viewOnly && (
+        <div
+          className="pf-modal-backdrop"
+          onMouseDown={() => setSelectedRecord(null)}
         >
-          Close
-        </button>
-      </div>
-    </section>
-  </div>
-)}
+          <section
+            className="pf-modal pf-view-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pf-view-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="pf-modal-header">
+              <div>
+                <h2 id="pf-view-title">
+                  PF &amp; UAN Details
+                </h2>
+
+                <p>Employee record information</p>
+              </div>
+
+              <button
+                className="pf-modal-close"
+                onClick={() => setSelectedRecord(null)}
+                aria-label="Close details"
+              >
+                ×
+              </button>
+            </div>
+
+            <dl className="pf-detail-list">
+              <div>
+                <dt>Employee ID</dt>
+                <dd>{selectedRecord.employeeId || "—"}</dd>
+              </div>
+
+              <div>
+                <dt>Employee Name</dt>
+                <dd>{selectedRecord.employeeName || "—"}</dd>
+              </div>
+
+              <div>
+                <dt>PF Account Number</dt>
+                <dd>{selectedRecord.pfAccountNumber || "—"}</dd>
+              </div>
+
+              <div>
+                <dt>UAN</dt>
+                <dd>{selectedRecord.uan || "—"}</dd>
+              </div>
+
+              <div>
+                <dt>PF Status</dt>
+                <dd>
+                  <StatusBadge status={selectedRecord.pfStatus} />
+                </dd>
+              </div>
+
+              <div>
+                <dt>UAN Status</dt>
+                <dd>
+                  <StatusBadge status={selectedRecord.uanStatus} />
+                </dd>
+              </div>
+            </dl>
+
+            <div className="pf-modal-footer">
+              <button
+                className="pf-secondary-button"
+                onClick={() => setSelectedRecord(null)}
+              >
+                Close
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }

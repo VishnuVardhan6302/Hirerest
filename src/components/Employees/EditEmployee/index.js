@@ -108,6 +108,7 @@ function EditEmployee() {
   const [error, setError] = useState("");
 
   const [success, setSuccess] = useState("");
+  const [sameAsResidential, setSameAsResidential] = useState(false);
 
 
 
@@ -219,7 +220,11 @@ if (!employee || String(employee.id) !== String(id)) {
 
 setFormData({
 
-  employeeId: employee.employeeId || "",
+  employeeId:
+    employee.employeeId ||
+    employee.employeeCode ||
+    employee.empId ||
+    "",
 
   fullName: employee.fullName || "",
 
@@ -416,32 +421,17 @@ const handleSubmit = async (event) => {
       status: formData.status,
 
     };
-
-
-
-    const response = await fetch(
-
-      `http://localhost:8080/api/employees/${id}`,
-
-      {
-
-        method: "PUT",
-
-        headers: {
-
-          Authorization: `Bearer ${token}`,
-
-          "Content-Type": "application/json",
-
-        },
-
-        body: JSON.stringify(payload),
-
-      }
-
-    );
-
-
+const response = await fetch(
+  `http://localhost:8080/api/employees/${id}`,
+  {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  }
+);
 
     if (!response.ok) {
 
@@ -680,43 +670,16 @@ const handleSubmit = async (event) => {
 
 
             <div className="edit-grid">
-
-
-
-              <div className="edit-field">
-
-                <label>
-
-                  Employee ID *
-
-                </label>
-
-
-
-                <div className="edit-input">
-
-                  <Briefcase size={16} />
-
-
-
-                  <input
-
-                    type="text"
-
-                    name="employeeId"
-
-                    value={formData.employeeId}
-
-                    onChange={handleChange}
-
-                  />
-
-                </div>
-
-              </div>
-
-
-
+<div className="edit-field">
+  <label>Employee ID *</label>
+  <input
+    type="text"
+    name="employeeId"
+    value={formData.employeeId}
+    onChange={handleChange}
+    required
+  />
+</div>
               <div className="edit-field">
 
                 <label>
@@ -1201,6 +1164,7 @@ const handleSubmit = async (event) => {
                 <div className="edit-field full-edit-field">
                   <label>Address Line</label>
                   <textarea
+                    className="edit-address-textarea"
                     name="residentialAddress"
                     value={formData.residentialAddress}
                     onChange={handleChange}
@@ -1242,54 +1206,88 @@ const handleSubmit = async (event) => {
                 </div>
               </div>
             </div>
+            
 
             <div className="address-form-block">
-              <h4>Permanent Address</h4>
-              <div className="edit-grid">
-                <div className="edit-field full-edit-field">
-                  <label>Address Line</label>
-                  <textarea
-                    name="permanentAddress"
-                    value={formData.permanentAddress}
-                    onChange={handleChange}
-                    rows="2"
-                    placeholder="Enter house number, street, area"
-                  />
-                </div>
-                <div className="edit-field">
-                  <label>City</label>
-                  <input
-                    type="text"
-                    name="permanentCity"
-                    value={formData.permanentCity}
-                    onChange={handleChange}
-                    placeholder="Enter city"
-                  />
-                </div>
-                <div className="edit-field">
-                  <label>State</label>
-                  <input
-                    type="text"
-                    name="permanentState"
-                    value={formData.permanentState}
-                    onChange={handleChange}
-                    placeholder="Enter state"
-                  />
-                </div>
-                <div className="edit-field">
-                  <label>PIN Code</label>
-                  <input
-                    type="text"
-                    name="permanentPincode"
-                    value={formData.permanentPincode}
-                    onChange={handleChange}
-                    maxLength={6}
-                    inputMode="numeric"
-                    placeholder="Enter 6-digit PIN code"
-                  />
-                </div>
-              </div>
-            </div>
+  <h4>Permanent Address</h4>
+
+  {/* Same as Residential Address Checkbox */}
+  <label className="same-address-option">
+    <input
+      type="checkbox"
+      checked={sameAsResidential}
+      onChange={(e) => {
+        const checked = e.target.checked;
+        setSameAsResidential(checked);
+
+        if (checked) {
+          setFormData((prev) => ({
+            ...prev,
+            permanentAddress: prev.residentialAddress,
+            permanentCity: prev.residentialCity,
+            permanentState: prev.residentialState,
+            permanentPincode: prev.residentialPincode,
+          }));
+        }
+      }}
+    />
+    <span>Same as Residential Address</span>
+  </label>
+
+  <div className="edit-grid">
+    <div className="edit-field full-edit-field">
+      <label>Address Line</label>
+      <textarea
+        className="edit-address-textarea"
+        name="permanentAddress"
+        value={formData.permanentAddress}
+        onChange={handleChange}
+        rows="2"
+        placeholder="Enter house number, street, area"
+        disabled={sameAsResidential}
+      />
+    </div>
+
+    <div className="edit-field">
+      <label>City</label>
+      <input
+        type="text"
+        name="permanentCity"
+        value={formData.permanentCity}
+        onChange={handleChange}
+        placeholder="Enter city"
+        disabled={sameAsResidential}
+      />
+    </div>
+
+    <div className="edit-field">
+      <label>State</label>
+      <input
+        type="text"
+        name="permanentState"
+        value={formData.permanentState}
+        onChange={handleChange}
+        placeholder="Enter state"
+        disabled={sameAsResidential}
+      />
+    </div>
+
+    <div className="edit-field">
+      <label>PIN Code</label>
+      <input
+        type="text"
+        name="permanentPincode"
+        value={formData.permanentPincode}
+        onChange={handleChange}
+        maxLength={6}
+        inputMode="numeric"
+        placeholder="Enter 6-digit PIN code"
+        disabled={sameAsResidential}
+      />
+    </div>
+  </div>
+</div>
+           
           </section>
 
           {/* EMERGENCY */}

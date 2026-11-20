@@ -20,6 +20,7 @@ import "./index.css";
 const API_URL = "http://localhost:8080/api/bank";
 
 const emptyForm = {
+  employeeId: "",
   bankName: "",
   accountHolderName: "",
   accountNumber: "",
@@ -194,6 +195,10 @@ export default function BankDetails() {
 
   const openEdit = (record) => {
     setForm({
+      employeeId:
+  record.employee?.employeeId ||
+  record.employee?.id ||
+  "",
       bankName: record.bankName || "",
       accountHolderName: record.accountHolderName || "",
       accountNumber: record.accountNumber || "",
@@ -247,14 +252,16 @@ export default function BankDetails() {
       setError("Enter a valid IFSC code, for example SBIN0001234.");
       return;
     }
-
+   
+    
     const payload = {
-      bankName: form.bankName.trim(),
-      accountHolderName: form.accountHolderName.trim(),
-      accountNumber,
-      ifscCode,
-      status: form.status,
-    };
+  employeeId: form.employeeId.trim(),
+  bankName: form.bankName.trim(),
+  accountHolderName: form.accountHolderName.trim(),
+  accountNumber,
+  ifscCode,
+  status: form.status,
+};
 
     setSaving(true);
 
@@ -638,6 +645,17 @@ export default function BankDetails() {
             {(modal === "add" || modal === "edit") && (
               <form className="bank-form" onSubmit={handleSubmit}>
                 <div className="bank-form-grid">
+                  <label>
+  Employee ID *
+  <input
+    name="employeeId"
+    value={form.employeeId}
+    onChange={updateField}
+    placeholder="Enter employee ID (EMP002)"
+    required
+    disabled={modal === "edit"}
+  />
+</label>
                   <label>
                     Bank Name *
                     <input
