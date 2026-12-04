@@ -47,25 +47,21 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-
-  background: transparent;
+  margin: 0 0 22px;
+  padding: 0;
   border: none;
-
-  color: var(--pf-primary);
-  font-size: 14px;
-  font-weight: 600;
-
+  background: transparent;
+  color: #426359;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
   cursor: pointer;
-  padding: 8px 0;
-  margin-bottom: 18px;
-
   transition: color 0.2s ease;
 }
 
 .pf-back-button:hover {
-  color: var(--pf-primary-hover);
+  color: #08785a;
 }
-
 /* ==========================================
    PAGE HEADER
 ========================================== */

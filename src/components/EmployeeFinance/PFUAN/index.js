@@ -5,6 +5,7 @@ import React, {
   useCallback,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import "./index.css";
 
 const API_URL = "http://localhost:8080/api/pf";
@@ -367,11 +368,13 @@ export default function PFUAN() {
     <main className="pf-page">
       <div className="pf-page-header">
         <button
-          className="pf-back-button"
-          onClick={() => navigate(-1)}
-        >
-          ← Back to Employee Finance
-        </button>
+  type="button"
+  className="pf-back-button"
+  onClick={() => navigate("/employee-finance")}
+>
+  <ArrowLeft size={16} />
+  Back to Employee Finance
+</button>
 
         <div className="pf-header-content">
           <div>

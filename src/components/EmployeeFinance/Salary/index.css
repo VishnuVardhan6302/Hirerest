@@ -2462,3 +2462,24 @@ width: 100%;
     font-size: 19px;
   }
 }
+.stipend-back-section {
+  margin-bottom: 22px;
+}
+
+.stipend-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #426359;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.stipend-back-btn:hover {
+  color: #08785a;
+}
